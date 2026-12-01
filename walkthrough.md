@@ -68,3 +68,11 @@ Yippee we are almost there.
 I added the toggle for hiding repeat sounds, and also basic bundle functionality. I'm having some trouble with UI for the bundle panes as well as displaying the description of the bundles themselves. I may also need to change the name of the button that launches the Bundles Pane so that people click on it first.
 
 After this I touch up the UI with a more personal style and bam that's the program. I know it shows that I've only worked on this 8 days but the 8 days in question have been like 5-7 hour days sporadically through the month in between other coding projects [like fixing up my website at https://rohanakki.com ;D]. It has been annoying to fumble around with, considering how abstract the code is (for both future-proofing and use by others), but I really want to finish this so I can move on to some other things I am excited about.
+
+## Day 9-12
+
+Took a bit of a break from writing this because I got stuck on items for weeks and then got a headache thinking about writing it out. Basically there was a long-standing issue in which audios that were too long kept getting fricked whenever they saved, but it turned out to be a bug in the library itself that could be fixed by chunking up saves into blocks or something. After that I realized that the single file setup was legit evil to read after I felt physically ill scrolling up and down all the time, so I split it up into a billion smaller files that are much easier to parse and read. As an added bonus I could actually modularize some things as well, so epic score win there! yay!!
+
+Finally I have also been hitting MSPaint up to try some UI designs but all of them suck. I tried to structure everything so that the audio canvases were eyes and the buttons were the mouth of a Steve or a skeleton head or something but I ended up just having too many buttons and it just looked profoundly ugly. I felt bad to be a human and was reminded why I don't make physical art. Anyway, I will continue to hammer away at that until I break through! I think I can also trim down a few buttons and restructure some things as well to make things feel better. Maybe scope creep a little. Who knows...
+
+I hope someone uses this one day lol.

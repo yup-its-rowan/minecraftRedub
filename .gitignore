@@ -3,6 +3,7 @@ compressContents/assets/*
 objects/*
 savestate.txt
 *.selection.json
+!bundle.*.selection.json
 __pycache__/
 *.pyc
 *.pyo

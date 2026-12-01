@@ -17,7 +17,7 @@ python minecraftRedub.py
 
 ## Requirements
 
-- Python 3.9 or newer
+- Python 3.10 or newer
 - A microphone
 - Python packages listed in [requirements.txt](requirements.txt): `numpy`, `sounddevice`, `soundfile`
 - tkinter and PortAudio (see notes at top of `requirements.txt` if you're on Linux cuz theres some extra work)

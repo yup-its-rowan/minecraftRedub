@@ -1,0 +1,21 @@
+import tkinter as tk
+from tkinter import ttk
+
+
+def apply_theme(root: tk.Tk) -> None:
+	style = ttk.Style(root)
+	style.theme_use("clam")
+	style.configure("TFrame", background="#0f172a")
+	style.configure("Card.TFrame", background="#111827")
+	style.configure("BundleTile.TFrame", background="#111827", relief="ridge", borderwidth=1)
+	style.configure("BundleTileHover.TFrame", background="#1f2937", relief="ridge", borderwidth=1)
+	style.configure("TLabel", background="#0f172a", foreground="#e5e7eb", font=("Segoe UI", 10))
+	style.configure("BundleTitle.TLabel", background="#111827", foreground="#e5e7eb", font=("Segoe UI", 11, "bold"))
+	style.configure("BundleTitleHover.TLabel", background="#1f2937", foreground="#e5e7eb", font=("Segoe UI", 11, "bold"))
+	style.configure("Muted.TLabel", background="#0f172a", foreground="#94a3b8", font=("Segoe UI", 9))
+	style.configure("Card.TLabel", background="#111827", foreground="#e5e7eb", font=("Segoe UI", 10))
+	style.configure("Warning.TLabel", background="#111827", foreground="#f87171", font=("Segoe UI", 9, "bold"))
+	style.configure("Title.TLabel", background="#0f172a", foreground="#f8fafc", font=("Segoe UI Semibold", 18))
+	style.configure("TButton", padding=(12, 8), font=("Segoe UI", 10))
+	style.configure("Accent.TButton", padding=(12, 8), font=("Segoe UI", 10, "bold"), foreground="#0f172a")
+	style.map("Accent.TButton", foreground=[("active", "#0f172a")], background=[("active", "#fbbf24")])

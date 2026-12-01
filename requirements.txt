@@ -1,0 +1,9 @@
+# Install with:  pip install -r requirements.txt
+#
+# Not installable via pip, but also required:
+#   - tkinter (ships with most Python installs; on Linux: `sudo apt install python3-tk`)
+#   - PortAudio (bundled with sounddevice wheels on macOS/Windows; on Linux: `sudo apt install libportaudio2`)
+
+numpy>=1.21
+sounddevice>=0.4
+soundfile>=0.12

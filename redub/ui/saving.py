@@ -1,4 +1,4 @@
-import shutil
+import zipfile
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
@@ -67,18 +67,41 @@ class SavingMixin:
 		else:
 			messagebox.showinfo(self.app_title, f"Missing {len(missing)} files. Example: {missing[:10]}")
 
+	def _export_file_paths(self, pack_root: Path) -> list[Path]:
+		# pack metadata (pack.mcmeta, pack.png, etc) lives outside assets and always goes in
+		assets_root = self.assets_root.resolve()
+		files = {
+			path
+			for path in pack_root.rglob("*")
+			if path.is_file() and not path.resolve().is_relative_to(assets_root)
+		}
+		# only sounds from the current bundle selection, plus repeat siblings that got saved alongside them
+		for item in self.items:
+			files.update(target for target in self._collect_save_targets(item) if target.is_file())
+		for relative_path in self.selected_paths:
+			target = self.assets_root / relative_path
+			if target.is_file():
+				files.add(target)
+		return sorted(files)
+
 	def export_zip(self) -> None:
-		# idk if this works, if this comment is still here by the time its tested in a stable state, then it probably does
 		pack_root = self.assets_root.parent
 		if not pack_root.exists():
 			messagebox.showerror(self.app_title, f"Could not find the resource pack folder to export: {pack_root}")
+			return
+		files = self._export_file_paths(pack_root)
+		if not any(path.suffix.lower() == ".ogg" for path in files):
+			messagebox.showwarning(self.app_title, "None of the sounds in the current bundle have been recorded yet.")
 			return
 		selected = filedialog.asksaveasfilename(title="Export resource pack as zip", defaultextension=".zip", filetypes=[("Zip files", "*.zip")])
 		if not selected:
 			return
 		try:
-			shutil.make_archive(Path(selected).with_suffix("").as_posix(), "zip", root_dir=pack_root)
+			with zipfile.ZipFile(selected, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+				for path in files:
+					archive.write(path, path.relative_to(pack_root).as_posix())
 		except Exception as exc:
 			messagebox.showerror(self.app_title, f"Failed to create zip: {exc}")
 			return
-		messagebox.showinfo(self.app_title, f"Exported pack to {selected}")
+		sound_count = sum(1 for path in files if path.suffix.lower() == ".ogg")
+		messagebox.showinfo(self.app_title, f"Exported {sound_count} sounds to {selected}")

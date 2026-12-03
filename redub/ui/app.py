@@ -10,7 +10,7 @@ import sounddevice as sd
 
 from redub.audio_items import AudioItem
 from redub.audio_processing import empty_audio
-from redub.config import APP_TITLE, DEFAULT_RECORD_DELAY_SECONDS, DEFAULT_SAMPLE_RATE, MAX_ALIGN_PADDING_MS, MAX_TRIM_MS
+from redub.config import APP_TITLE, DEFAULT_RECORD_DELAY_SECONDS, DEFAULT_SAMPLE_RATE
 from redub.ui.bundle_editor import BundleEditorMixin
 from redub.ui.bundles_popup import BundlesPopupMixin
 from redub.ui.navigation import NavigationMixin
@@ -81,9 +81,6 @@ class MinecraftRedubApp(
 		self.progress_var = tk.StringVar(value="")
 		self.item_var = tk.StringVar(value="")
 		self.original_duration_var = tk.StringVar(value="Original: --")
-		self.recorded_duration_var = tk.StringVar(value="Recorded: --")
-		self.trimmed_duration_var = tk.StringVar(value="Trimmed: --")
-		self.aligned_duration_var = tk.StringVar(value="Final: --")
 
 		self._build_ui()
 		self.root.protocol("WM_DELETE_WINDOW", self._on_root_close)
@@ -149,13 +146,8 @@ class MinecraftRedubApp(
 		self.record_button = ttk.Button(left_controls, text="Start Recording", command=self.toggle_recording, style="Accent.TButton", takefocus=False)
 		self.record_button.pack(anchor="w", pady=(8, 0))
 
-		ttk.Label(right_controls, text="Recording Workflow", style="Card.TLabel", font=("Segoe UI", 11, "bold")).pack(anchor="w")
-		ttk.Label(right_controls, textvariable=self.recorded_duration_var, style="Card.TLabel").pack(anchor="w", pady=(2, 0))
-		ttk.Label(right_controls, textvariable=self.trimmed_duration_var, style="Card.TLabel").pack(anchor="w", pady=(2, 0))
-		ttk.Label(right_controls, textvariable=self.aligned_duration_var, style="Card.TLabel").pack(anchor="w", pady=(2, 0))
-
 		buttons = ttk.Frame(right_controls, style="Card.TFrame")
-		buttons.pack(anchor="w", pady=(10, 0), fill="x")
+		buttons.pack(anchor="w", fill="x")
 		ttk.Button(buttons, text="Previous", command=self.load_previous_item, style="Accent.TButton", takefocus=False).pack(side="left", padx=(0, 8))
 		ttk.Button(buttons, text="Play Recorded", command=self.play_recorded, style="Accent.TButton", takefocus=False).pack(side="left", padx=(0, 8))
 		ttk.Button(buttons, text="Next But Dont Save", command=self.next_without_saving, style="Accent.TButton", takefocus=False).pack(side="left", padx=(0, 8))
@@ -172,19 +164,21 @@ class MinecraftRedubApp(
 		trim_grid.pack(fill="x", pady=(8, 0))
 		trim_grid.columnconfigure(1, weight=1)
 
-		def add_slider(row: int, text: str, variable: tk.DoubleVar, limit: int, changed: str | None) -> tuple[ttk.Scale, ttk.Label]:
+		# slider ranges get rescaled to the loaded clips in apply_trim_from_sliders
+		def add_slider(row: int, text: str, variable: tk.DoubleVar, changed: str | None) -> tuple[ttk.Scale, ttk.Label]:
 			ttk.Label(trim_grid, text=text, style="Card.TLabel").grid(row=row, column=0, sticky="w", pady=(0, 4))
-			scale = ttk.Scale(trim_grid, from_=0, to=limit, variable=variable, command=lambda _value: self.apply_trim_from_sliders(changed=changed))
+			scale = ttk.Scale(trim_grid, from_=0, to=1, variable=variable, command=lambda _value: self.apply_trim_from_sliders(changed=changed))
 			scale.grid(row=row, column=1, sticky="ew", padx=(12, 8), pady=(0, 4))
-			value_label = ttk.Label(trim_grid, text="0", style="Card.TLabel")
+			# fixed width so the number changing doesn't resize the slider while dragging it
+			value_label = ttk.Label(trim_grid, text="0", style="Card.TLabel", width=8, anchor="e")
 			value_label.grid(row=row, column=2, sticky="e", pady=(0, 4))
 			return scale, value_label
 
-		self.lead_scale, self.lead_value_label = add_slider(0, "Lead Trim (ms)", self.lead_trim_var, MAX_TRIM_MS, None)
-		self.tail_scale, self.tail_value_label = add_slider(1, "Tail Trim (ms)", self.tail_trim_var, MAX_TRIM_MS, None)
+		self.lead_scale, self.lead_value_label = add_slider(0, "Lead Trim (ms)", self.lead_trim_var, None)
+		self.tail_scale, self.tail_value_label = add_slider(1, "Tail Trim (ms)", self.tail_trim_var, None)
 		ttk.Label(trim_grid, text="Silence Placement (ms)", style="Card.TLabel", font=("Segoe UI", 10, "bold")).grid(row=2, column=0, columnspan=3, sticky="w", pady=(10, 4))
-		_, self.pre_value_label = add_slider(3, "Pre-Silence (ms)", self.pre_silence_var, MAX_ALIGN_PADDING_MS, "pre")
-		_, self.post_value_label = add_slider(4, "Post-Silence (ms)", self.post_silence_var, MAX_ALIGN_PADDING_MS, "post")
+		self.pre_scale, self.pre_value_label = add_slider(3, "Pre-Silence (ms)", self.pre_silence_var, "pre")
+		self.post_scale, self.post_value_label = add_slider(4, "Post-Silence (ms)", self.post_silence_var, "post")
 
 	def _build_waveforms(self, outer: ttk.Frame) -> None:
 		waveforms = ttk.Frame(outer)

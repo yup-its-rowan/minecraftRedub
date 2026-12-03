@@ -1,25 +1,14 @@
 import numpy as np
 
 from redub.audio_processing import empty_audio, trim_audio
-from redub.config import MAX_TRIM_MS
 
 
 class TrimmingMixin:
 	def _refresh_durations(self) -> None:
-		def describe(label: str, audio: np.ndarray, rate: int) -> str:
-			return f"{label}: {audio.size / rate:.2f}s" if audio.size else f"{label}: --"
-
-		self.original_duration_var.set(describe("Original", self.original_audio, self.original_rate))
-		self.recorded_duration_var.set(describe("Recorded", self.recorded_audio, self.recorded_rate))
-		self.trimmed_duration_var.set(describe("Trimmed", self.trimmed_audio, self.recorded_rate))
-		if self.trim_too_long:
-			self.aligned_duration_var.set("Final: exceeds target")
-		elif self.aligned_audio.size:
-			self.aligned_duration_var.set(describe("Final", self.aligned_audio, self.recorded_rate))
-		elif self.original_audio.size:
-			self.aligned_duration_var.set(f"Final: {self.original_audio.size / self.original_rate:.2f}s (target)")
+		if self.original_audio.size:
+			self.original_duration_var.set(f"Original: {self.original_audio.size / self.original_rate:.2f}s")
 		else:
-			self.aligned_duration_var.set("Final: --")
+			self.original_duration_var.set("Original: --")
 
 	def _update_trim_value_labels(self) -> None:
 		self.lead_value_label.configure(text=f"{self.lead_trim_var.get():.0f}")
@@ -27,11 +16,17 @@ class TrimmingMixin:
 		self.pre_value_label.configure(text=f"{self.pre_silence_var.get():.0f}")
 		self.post_value_label.configure(text=f"{self.post_silence_var.get():.0f}")
 
+	@staticmethod
+	def _set_scale_range(scale, limit_ms: float) -> None:
+		# a zero-width range breaks ttk.Scale, so keep 1ms and disable it when there's nothing to move
+		scale.configure(to=max(1.0, limit_ms))
+		scale.state(["!disabled"] if limit_ms > 0 else ["disabled"])
+
 	def _update_trim_slider_limits(self) -> None:
 		# lead + tail can never exceed the recording, so each slider's max depends on the other one
 		if self.recorded_audio.size == 0:
-			self.lead_scale.configure(to=MAX_TRIM_MS)
-			self.tail_scale.configure(to=MAX_TRIM_MS)
+			self._set_scale_range(self.lead_scale, 0.0)
+			self._set_scale_range(self.tail_scale, 0.0)
 			return
 
 		duration_ms = (self.recorded_audio.size / float(self.recorded_rate)) * 1000.0
@@ -39,12 +34,21 @@ class TrimmingMixin:
 		current_tail = float(self.tail_trim_var.get())
 		lead_max = max(0.0, duration_ms - current_tail)
 		tail_max = max(0.0, duration_ms - current_lead)
-		self.lead_scale.configure(to=lead_max)
-		self.tail_scale.configure(to=tail_max)
+		self._set_scale_range(self.lead_scale, lead_max)
+		self._set_scale_range(self.tail_scale, tail_max)
 		if current_lead > lead_max:
 			self.lead_trim_var.set(lead_max)
 		if current_tail > tail_max:
 			self.tail_trim_var.set(tail_max)
+
+	def _update_silence_slider_limits(self) -> None:
+		# silence can only fill the gap between the trimmed clip and the original's length
+		gap = 0
+		if self.recorded_audio.size and not self.trim_too_long:
+			gap = max(0, self._target_output_length() - int(self.trimmed_audio.size))
+		gap_ms = (gap / float(self.recorded_rate)) * 1000.0
+		self._set_scale_range(self.pre_scale, gap_ms)
+		self._set_scale_range(self.post_scale, gap_ms)
 
 	def _target_output_length(self) -> int:
 		if self.original_audio.size == 0:
@@ -117,6 +121,7 @@ class TrimmingMixin:
 		self._update_validation_state()
 		# silence has to be redistributed against the *new* trimmed length
 		self._enforce_silence_distribution(changed=changed)
+		self._update_silence_slider_limits()
 		if self.recorded_audio.size == 0 or self.trim_too_long:
 			self.aligned_audio = empty_audio()
 		else:

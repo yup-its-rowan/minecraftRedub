@@ -5,7 +5,7 @@ import numpy as np
 import sounddevice as sd
 
 from redub.audio_processing import detect_silence_edges
-from redub.config import DEFAULT_SAMPLE_RATE, MAX_TRIM_MS
+from redub.config import DEFAULT_SAMPLE_RATE
 
 
 class RecordingMixin:
@@ -88,7 +88,7 @@ class RecordingMixin:
 		self.recorded_audio = np.concatenate(chunks, axis=0).reshape(-1).astype(np.float32, copy=False)
 		self.recorded_rate = self._recording_rate
 		lead_samples, tail_samples = detect_silence_edges(self.recorded_audio, self.recorded_rate)
-		self.lead_trim_var.set(min(MAX_TRIM_MS, lead_samples / self.recorded_rate * 1000.0))
-		self.tail_trim_var.set(min(MAX_TRIM_MS, tail_samples / self.recorded_rate * 1000.0))
+		self.lead_trim_var.set(lead_samples / self.recorded_rate * 1000.0)
+		self.tail_trim_var.set(tail_samples / self.recorded_rate * 1000.0)
 		self.apply_trim_from_sliders()
 		self.status_var.set("Recording captured. Review the waveform, adjust trim, or retry the recording.")

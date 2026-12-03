@@ -17,5 +17,3 @@ DEFAULT_RECORD_DELAY_SECONDS = 0.75
 DEFAULT_SAMPLE_RATE = 44100
 MAX_DISK_SAMPLE_RATE = 48000 #need to keep track of the diff, can cause issues
 OGG_WRITE_BLOCK_FRAMES = 16384 #genuinely lost as to how the block size fixes the library issue
-MAX_TRIM_MS = 1500
-MAX_ALIGN_PADDING_MS = 5000

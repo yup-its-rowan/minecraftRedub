@@ -123,7 +123,6 @@ class TrimmingMixin:
 			self.aligned_audio = self._build_aligned_audio(self.trimmed_audio)
 
 	def _current_take(self) -> np.ndarray:
-		"""The most processed version of the recording that exists."""
 		for audio in (self.aligned_audio, self.trimmed_audio):
 			if audio.size:
 				return audio

@@ -4,6 +4,8 @@ objects/*
 savestate.txt
 *.selection.json
 !bundle.*.selection.json
+customBundles/
+defaultBundles/
 __pycache__/
 *.pyc
 *.pyo

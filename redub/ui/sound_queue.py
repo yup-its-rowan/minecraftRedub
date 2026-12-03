@@ -4,6 +4,8 @@ from pathlib import Path
 from tkinter import filedialog
 
 from redub.audio_items import AudioItem, load_audio_items
+from redub.bundles import create_missing_default_bundles
+from redub.config import DEFAULT_BUNDLES_DIR
 from redub.repeat_sounds import collect_repeat_sibling_paths, is_repeat_sound_path
 from redub.selection_storage import load_selection_state, save_selection_state
 
@@ -13,6 +15,10 @@ class SoundQueueMixin:
 		self.index_path = index_path
 		self.items_all = load_audio_items(index_path)
 		self.all_paths = [item.relative_path for item in self.items_all]
+		try:
+			create_missing_default_bundles(DEFAULT_BUNDLES_DIR, self.all_paths)
+		except OSError:
+			pass  # the Bundles page just won't show the defaults that couldn't be written
 		selected, hide_repeat = load_selection_state(index_path, set(self.all_paths))
 		self._set_selection(selected, hide_repeat)
 
@@ -30,7 +36,7 @@ class SoundQueueMixin:
 		if self.items:
 			self.record_button.configure(state="normal")
 		else:
-			self.item_var.set("No selected sounds. Open Bundles and use Custom Bundle to choose which sounds to record.")
+			self.item_var.set("No selected sounds. Open Bundles and load a bundle, or make one with New Custom Bundle, to choose which sounds to record.")
 			self.status_var.set("No selected sounds are configured.")
 			self.record_button.configure(state="disabled")
 

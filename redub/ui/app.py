@@ -11,12 +11,12 @@ import sounddevice as sd
 from redub.audio_items import AudioItem
 from redub.audio_processing import empty_audio
 from redub.config import APP_TITLE, DEFAULT_RECORD_DELAY_SECONDS, DEFAULT_SAMPLE_RATE, MAX_ALIGN_PADDING_MS, MAX_TRIM_MS
+from redub.ui.bundle_editor import BundleEditorMixin
 from redub.ui.bundles_popup import BundlesPopupMixin
 from redub.ui.navigation import NavigationMixin
 from redub.ui.playback import PlaybackMixin
 from redub.ui.recording import RecordingMixin
 from redub.ui.saving import SavingMixin
-from redub.ui.selection_popup import SelectionPopupMixin
 from redub.ui.skip_popup import SkipPopupMixin
 from redub.ui.sound_queue import SoundQueueMixin
 from redub.ui.theme import apply_theme
@@ -31,8 +31,8 @@ class MinecraftRedubApp(
 	PlaybackMixin,
 	RecordingMixin,
 	SavingMixin,
-	SelectionPopupMixin,
 	BundlesPopupMixin,
+	BundleEditorMixin,
 	SkipPopupMixin,
 ):
 	def __init__(self, root: tk.Tk, index_path: Path, assets_root: Path, objects_root: Path, app_title: str = APP_TITLE) -> None:
@@ -249,6 +249,12 @@ class MinecraftRedubApp(
 		dialog.geometry(geometry)
 		self._dialogs[key] = dialog
 		return dialog
+	
+	#alr this is cause its annoying closing twice
+	def _close_dialog(self, key: str) -> None:
+		dialog = self._dialogs.pop(key, None)
+		if dialog is not None and dialog.winfo_exists():
+			dialog.destroy()
 
 	def _drain_ui_queue(self) -> None:
 		try:

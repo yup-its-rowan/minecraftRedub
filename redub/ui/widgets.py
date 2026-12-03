@@ -7,7 +7,6 @@ from redub.audio_processing import empty_audio
 
 
 def pointer_is_over(widget: tk.Misc) -> bool:
-	"""True if the mouse pointer is over the widget or one of its descendants."""
 	try:
 		isHovering = widget.winfo_containing(*widget.winfo_pointerxy())
 	except (KeyError, tk.TclError):
@@ -88,19 +87,22 @@ class Tooltip:
 		if self._after_id is None and self.tipwindow is None:
 			self._after_id = self.widget.after(300, self._show_tip)
 
-	def _move_tip(self, event: tk.Event) -> None:
+	def _move_tip(self, _event: tk.Event) -> None:
+		self.follow_pointer()
+
+	def follow_pointer(self) -> None:
+		"""Bind child widgets' <Motion> to this so the tip follows over them too."""
 		if self.tipwindow:
-			self.tipwindow.geometry(f"+{event.x_root + 16}+{event.y_root + 16}")
+			pointer_x, pointer_y = self.widget.winfo_pointerxy()
+			self.tipwindow.wm_geometry(f"+{pointer_x + 16}+{pointer_y + 16}")
 
 	def _show_tip(self) -> None:
 		self._after_id = None
 		if self.tipwindow or not self.text:
 			return
-		x = self.widget.winfo_rootx() + 16
-		y = self.widget.winfo_rooty() + self.widget.winfo_height() + 8
 		self.tipwindow = tk.Toplevel(self.widget)
 		self.tipwindow.wm_overrideredirect(True)
-		self.tipwindow.wm_geometry(f"+{x}+{y}")
+		self.follow_pointer()
 		tk.Label(
 			self.tipwindow,
 			text=self.text,
@@ -117,9 +119,9 @@ class Tooltip:
 	def _on_leave(self, _event: tk.Event) -> None:
 		# only hide once the pointer is actually gone
 		if not pointer_is_over(self.widget):
-			self._hide_tip()
+			self.hide()
 
-	def _hide_tip(self) -> None:
+	def hide(self) -> None:
 		if self._after_id is not None:
 			self.widget.after_cancel(self._after_id)
 			self._after_id = None

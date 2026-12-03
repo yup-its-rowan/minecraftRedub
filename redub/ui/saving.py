@@ -59,14 +59,6 @@ class SavingMixin:
 
 		self._advance_to_next_unrecorded()
 
-	def check_completion(self) -> None:
-		# this is more "just in case" and lowkey ill probably remove it later. i could also make it actually open all these files to make sure the files are valid
-		missing = [item.relative_path for item in self.items if not item.target_path(self.assets_root).exists()]
-		if not missing:
-			messagebox.showinfo(self.app_title, "All items are present — no missing audio files.")
-		else:
-			messagebox.showinfo(self.app_title, f"Missing {len(missing)} files. Example: {missing[:10]}")
-
 	def _export_file_paths(self, pack_root: Path) -> list[Path]:
 		# pack metadata (pack.mcmeta, pack.png, etc) lives outside assets and always goes in
 		assets_root = self.assets_root.resolve()
@@ -92,6 +84,9 @@ class SavingMixin:
 		files = self._export_file_paths(pack_root)
 		if not any(path.suffix.lower() == ".ogg" for path in files):
 			messagebox.showwarning(self.app_title, "None of the sounds in the current bundle have been recorded yet.")
+			return
+		fully_redubbed = all(item.target_path(self.assets_root).exists() for item in self.items)
+		if not fully_redubbed and not messagebox.askyesno(self.app_title, "Bundle not fully redubbed, compress anyway?"):
 			return
 		selected = filedialog.asksaveasfilename(title="Export resource pack as zip", defaultextension=".zip", filetypes=[("Zip files", "*.zip")])
 		if not selected:

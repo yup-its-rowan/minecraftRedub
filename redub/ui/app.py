@@ -44,6 +44,7 @@ class MinecraftRedubApp(
 		self.index_path = index_path
 		self.items_all: list[AudioItem] = []
 		self.all_paths: list[str] = []
+		self.repeat_groups: dict[tuple[str, str, str], list[str]] = {}
 		self.selected_paths: set[str] = set()
 		self.hide_repeat_sounds = False
 		self.items: list[AudioItem] = []
@@ -118,7 +119,6 @@ class MinecraftRedubApp(
 		header_actions.pack(side="right", anchor="e")
 		for text, command in (
 			("Export Zip", self.export_zip),
-			("Check Completion", self.check_completion),
 			("Bundles", self.open_bundles_popup),
 			("Skip To", self.open_skip_popup),
 			("Open Index File", self.choose_index_file),

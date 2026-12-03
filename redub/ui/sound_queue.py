@@ -6,7 +6,7 @@ from tkinter import filedialog
 from redub.audio_items import AudioItem, load_audio_items
 from redub.bundles import create_missing_default_bundles
 from redub.config import DEFAULT_BUNDLES_DIR
-from redub.repeat_sounds import collect_repeat_sibling_paths, is_repeat_sound_path
+from redub.repeat_sounds import group_repeat_siblings, is_repeat_sound_path, repeat_group_key
 from redub.selection_storage import load_selection_state, save_selection_state
 
 
@@ -15,6 +15,7 @@ class SoundQueueMixin:
 		self.index_path = index_path
 		self.items_all = load_audio_items(index_path)
 		self.all_paths = [item.relative_path for item in self.items_all]
+		self.repeat_groups = group_repeat_siblings(self.all_paths)
 		try:
 			create_missing_default_bundles(DEFAULT_BUNDLES_DIR, self.all_paths)
 		except OSError:
@@ -60,7 +61,7 @@ class SoundQueueMixin:
 
 	def _collect_save_targets(self, item: AudioItem) -> list[Path]:
 		if self.hide_repeat_sounds:
-			group_paths = collect_repeat_sibling_paths(item.relative_path, self.all_paths)
+			group_paths = self.repeat_groups.get(repeat_group_key(item.relative_path), [item.relative_path])
 		else:
 			group_paths = [item.relative_path]
 		return [self.assets_root / path for path in group_paths]

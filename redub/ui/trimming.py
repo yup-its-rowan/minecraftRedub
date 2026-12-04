@@ -18,12 +18,11 @@ class TrimmingMixin:
 
 	@staticmethod
 	def _set_scale_range(scale, limit_ms: float) -> None:
-		# a zero-width range breaks ttk.Scale, so keep 1ms and disable it when there's nothing to move
+		#scaling issues
 		scale.configure(to=max(1.0, limit_ms))
 		scale.state(["!disabled"] if limit_ms > 0 else ["disabled"])
 
 	def _update_trim_slider_limits(self) -> None:
-		# lead + tail can never exceed the recording, so each slider's max depends on the other one
 		if self.recorded_audio.size == 0:
 			self._set_scale_range(self.lead_scale, 0.0)
 			self._set_scale_range(self.tail_scale, 0.0)
@@ -69,11 +68,11 @@ class TrimmingMixin:
 		else:
 			self.warning_var.set("")
 
-		save_enabled = self.current_item is not None and self.recorded_audio.size > 0 and not self.trim_too_long
+		save_enabled = self.current_item is not None and self.original_audio.size > 0 and self.recorded_audio.size > 0 and not self.trim_too_long
 		self.save_button.configure(state="normal" if save_enabled else "disabled")
 
 	def _enforce_silence_distribution(self, changed: str | None = None) -> None:
-		# pre + post silence always has to fill exactly the gap between the trimmed clip and the target length
+		#silences gotta match
 		if self.recorded_audio.size == 0:
 			self.pre_silence_var.set(0.0)
 			self.post_silence_var.set(0.0)
@@ -119,7 +118,7 @@ class TrimmingMixin:
 				float(self.tail_trim_var.get()),
 			)
 		self._update_validation_state()
-		# silence has to be redistributed against the *new* trimmed length
+		#silence fix again, gotta be a better way to do this
 		self._enforce_silence_distribution(changed=changed)
 		self._update_silence_slider_limits()
 		if self.recorded_audio.size == 0 or self.trim_too_long:
@@ -144,7 +143,6 @@ class TrimmingMixin:
 
 	def _render_recorded_preview(self) -> None:
 		preview_audio = self._current_take()
-		# to make sure that the waveform's y axis is scaled to the original audio's peak y val
 		self.recorded_canvas.show(
 			preview_audio if preview_audio.size else None,
 			reference_peak=self._waveform_reference_peak,

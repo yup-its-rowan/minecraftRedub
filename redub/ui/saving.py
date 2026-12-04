@@ -21,7 +21,7 @@ class SavingMixin:
 
 	def save_and_next(self) -> None:
 		self._stop_playing_audio()
-		if self.current_item is None:
+		if self.current_item is None or self.original_audio.size == 0:
 			return
 		if self.recorded_audio.size == 0:
 			messagebox.showwarning(self.app_title, "Record audio before saving.")

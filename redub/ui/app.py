@@ -10,9 +10,10 @@ import sounddevice as sd
 
 from redub.audio_items import AudioItem
 from redub.audio_processing import empty_audio
-from redub.config import APP_TITLE, DEFAULT_RECORD_DELAY_SECONDS, DEFAULT_SAMPLE_RATE
+from redub.config import APP_TITLE, BASE_DIR, DEFAULT_RECORD_DELAY_SECONDS, DEFAULT_SAMPLE_RATE, SETTINGS_FILE
 from redub.ui.bundle_editor import BundleEditorMixin
 from redub.ui.bundles_popup import BundlesPopupMixin
+from redub.ui.linking import LinkingMixin
 from redub.ui.navigation import NavigationMixin
 from redub.ui.playback import PlaybackMixin
 from redub.ui.recording import RecordingMixin
@@ -34,14 +35,29 @@ class MinecraftRedubApp(
 	BundlesPopupMixin,
 	BundleEditorMixin,
 	SkipPopupMixin,
+	LinkingMixin,
 ):
-	def __init__(self, root: tk.Tk, index_path: Path, assets_root: Path, objects_root: Path, app_title: str = APP_TITLE) -> None:
+	def __init__(
+		self,
+		root: tk.Tk,
+		assets_root: Path,
+		data_dir: Path = BASE_DIR,
+		settings_path: Path = SETTINGS_FILE,
+		app_title: str = APP_TITLE,
+	) -> None:
 		self.root = root
 		self.app_title = app_title
 		self.assets_root = assets_root
-		self.objects_root = objects_root
+		self.data_dir = data_dir
+		self.settings_path = settings_path
+		self.objects_root: Path | None = None
+		self.minecraft_assets: Path | None = None
+		self.launcher_name = "Minecraft"
+		self.index_choice: str | None = None
+		self.source_notes: list[str] = []
 
-		self.index_path = index_path
+		self.index_path: Path | None = None
+		self.index_error = ""
 		self.items_all: list[AudioItem] = []
 		self.all_paths: list[str] = []
 		self.repeat_groups: dict[tuple[str, str, str], list[str]] = {}
@@ -77,6 +93,8 @@ class MinecraftRedubApp(
 		self.pre_silence_var = tk.DoubleVar(value=0.0)
 		self.post_silence_var = tk.DoubleVar(value=0.0)
 		self.status_var = tk.StringVar(value="Loading assets...")
+		self.missing_files_var = tk.StringVar(value="")
+		self._version_menu_var = tk.StringVar(value="")
 		self.warning_var = tk.StringVar(value="")
 		self.progress_var = tk.StringVar(value="")
 		self.item_var = tk.StringVar(value="")
@@ -84,7 +102,7 @@ class MinecraftRedubApp(
 
 		self._build_ui()
 		self.root.protocol("WM_DELETE_WINDOW", self._on_root_close)
-		self._load_index(index_path)
+		self._resolve_sources()
 		self.root.after(100, self._drain_ui_queue)
 		self.root.after(150, self._load_next_item)
 
@@ -118,9 +136,15 @@ class MinecraftRedubApp(
 			("Export Zip", self.export_zip),
 			("Bundles", self.open_bundles_popup),
 			("Skip To", self.open_skip_popup),
-			("Open Index File", self.choose_index_file),
 		):
 			ttk.Button(header_actions, text=text, command=command, takefocus=False).pack(side="right", padx=(8, 0))
+		#dropdown time
+		self.version_button = ttk.Menubutton(header_actions, text="Link Minecraft", takefocus=False)
+		self.version_menu = tk.Menu(self.version_button, tearoff=False, postcommand=self._rebuild_version_menu)
+		self.version_button["menu"] = self.version_menu
+		self.version_button.bind("<Button-1>", self._on_version_button_press)
+		self.version_tooltip = Tooltip(self.version_button, "")
+		self.version_button.pack(side="right", padx=(8, 0))
 		ttk.Label(header, text="redub the 'craft w/ a resource pack", style="Muted.TLabel").pack(side="top", anchor="w", pady=(4, 0), padx=(12, 0))
 
 	def _build_status_bar(self, outer: ttk.Frame) -> None:
@@ -130,6 +154,7 @@ class MinecraftRedubApp(
 		ttk.Label(status_bar, textvariable=self.progress_var, style="Card.TLabel").pack(anchor="w", pady=(2, 0))
 		ttk.Label(status_bar, textvariable=self.status_var, style="Card.TLabel").pack(anchor="w", pady=(2, 0))
 		ttk.Label(status_bar, textvariable=self.warning_var, style="Warning.TLabel").pack(anchor="w", pady=(2, 0))
+		self.missing_files_label = ttk.Label(status_bar, textvariable=self.missing_files_var, style="Warning.TLabel")
 
 	def _build_controls(self, outer: ttk.Frame) -> None:
 		controls = ttk.Frame(outer)

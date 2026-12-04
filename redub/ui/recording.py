@@ -18,6 +18,9 @@ class RecordingMixin:
 	def start_recording(self) -> None:
 		if self.current_item is None or self.recording or self._recording_thread is not None:
 			return
+		if self.original_audio.size == 0:
+			self.status_var.set("Can't record without the original sound. Link your Minecraft files first.")
+			return
 
 		self._stop_playing_audio()
 		self.record_button.configure(text="Stop Recording")

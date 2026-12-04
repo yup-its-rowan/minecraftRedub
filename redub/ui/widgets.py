@@ -29,9 +29,11 @@ class WaveformCanvas(ttk.Frame):
 		self._data = empty_audio()
 		self._reference_peak = 0.0
 		self._marker_positions: list[float] = []
+		self._empty_text = "No audio loaded"
 
-	def show(self, audio: np.ndarray | None, reference_peak: float | None = None, markers: list[float] | None = None) -> None:
+	def show(self, audio: np.ndarray | None, reference_peak: float | None = None, markers: list[float] | None = None, empty_text: str | None = None) -> None:
 		self._data = empty_audio() if audio is None else np.asarray(audio, dtype=np.float32)
+		self._empty_text = empty_text or "No audio loaded"
 		self._reference_peak = max(0.0, float(reference_peak)) if reference_peak is not None else 0.0
 		self._marker_positions = [min(1.0, max(0.0, float(p))) for p in markers or []]
 		self.redraw()
@@ -43,7 +45,7 @@ class WaveformCanvas(ttk.Frame):
 		self._canvas.create_line(0, height // 2, width, height // 2, fill="#374151")
 
 		if self._data.size == 0:
-			self._canvas.create_text(width // 2, height // 2, text="No audio loaded", fill="#9ca3af")
+			self._canvas.create_text(width // 2, height // 2, text=self._empty_text, fill="#9ca3af", width=max(1, width - 24), justify="center")
 			return
 
 		sample_count = self._data.size

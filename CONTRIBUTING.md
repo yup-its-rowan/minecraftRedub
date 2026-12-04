@@ -12,7 +12,7 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt -r requirements-dev.txt
 ```
 
-Then follow the **Setup** section in [README.md](README.md) to add `29.json` and the `objects/` folder.
+Then follow the **Setup** section in [README.md](README.md).
 
 ## Code style
 

@@ -1,15 +1,31 @@
 import json
+import shutil
 from collections.abc import Iterable
 from pathlib import Path
 
 
-def selection_file_path(index_path: Path) -> Path:
-	return index_path.with_name(index_path.stem + ".selection.json") #in future we should probably make a different ending than selection.json, maybe a validator in the file? idk
+def selection_file_path(project_dir: Path, index_path: Path) -> Path:
+	return project_dir / f"{index_path.stem}.selection.json"
 
 
-def load_selection_state(index_path: Path, known_paths: set[str]) -> tuple[set[str], bool]:
+def seed_selection_file(selection_path: Path) -> None:
+	if selection_path.exists():
+		return
+	others = [
+		path
+		for path in selection_path.parent.glob("*.selection.json")
+		if path != selection_path and not path.name.startswith("bundle.")
+	]
+	if others:
+		try:
+			shutil.copyfile(max(others, key=lambda path: path.stat().st_mtime), selection_path)
+		except OSError:
+			pass
+
+
+def load_selection_state(selection_path: Path, known_paths: set[str]) -> tuple[set[str], bool]:
 	try:
-		data = json.loads(selection_file_path(index_path).read_text(encoding="utf-8"))
+		data = json.loads(selection_path.read_text(encoding="utf-8"))
 	except (OSError, ValueError):
 		return set(known_paths), False
 
@@ -24,9 +40,9 @@ def load_selection_state(index_path: Path, known_paths: set[str]) -> tuple[set[s
 	return selected, bool(data.get("hide_repeat_sounds", False))
 
 
-def save_selection_state(index_path: Path, selected_paths: Iterable[str], hide_repeat_sounds: bool) -> None:
+def save_selection_state(selection_path: Path, selected_paths: Iterable[str], hide_repeat_sounds: bool) -> None:
 	try:
-		selection_file_path(index_path).write_text(
+		selection_path.write_text(
 			json.dumps(
 				{
 					"selected_paths": sorted(selected_paths),

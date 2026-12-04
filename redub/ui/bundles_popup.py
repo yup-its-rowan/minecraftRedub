@@ -114,6 +114,8 @@ class BundlesPopupMixin:
 		return loaded
 
 	def _is_loaded_bundle(self, bundle: Bundle) -> bool:
+		if self.index_path is None:
+			return False
 		return bundle.hide_repeat_sounds == self.hide_repeat_sounds and bundle.selected_paths & set(self.all_paths) == self.selected_paths
 
 	@staticmethod
@@ -152,6 +154,9 @@ class BundlesPopupMixin:
 			label.bind("<Motion>", lambda _event: tooltip.follow_pointer(), add="+")
 
 	def _apply_bundle(self, bundle: Bundle) -> None:
+		if self.index_path is None:
+			messagebox.showinfo(self.app_title, "Link your Minecraft files first so there are sounds to load.", parent=self._dialogs.get("bundles"))
+			return
 		known_paths = set(self.all_paths)
 		self._apply_selection(bundle.selected_paths & known_paths, bundle.hide_repeat_sounds)
 		self._close_dialog("bundles")

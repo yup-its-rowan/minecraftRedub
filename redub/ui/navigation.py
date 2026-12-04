@@ -50,8 +50,10 @@ class NavigationMixin:
 		self.trim_too_long = False
 		self.warning_var.set("")
 		self.original_canvas.show(None)
-		self.recorded_canvas.show(None)
-		self._refresh_durations()
+		for variable in (self.lead_trim_var, self.tail_trim_var, self.pre_silence_var, self.post_silence_var):
+			variable.set(0.0)
+		# also blanks the recorded waveform and rescales the sliders to nothing
+		self.apply_trim_from_sliders()
 		self._set_progress()
 		self.record_button.configure(text="Start Recording", state="disabled")
 		self.save_button.configure(state="disabled")
@@ -61,36 +63,38 @@ class NavigationMixin:
 		if item is None:
 			return
 
-		source_path = item.source_path(self.objects_root)
-		if not source_path.exists():
-			self.status_var.set(f"Source missing for {item.relative_path}: {source_path}")
-			self.record_button.configure(state="disabled")
-			return
-
-		try:
-			self.original_audio, self.original_rate = read_audio(source_path)
-		except Exception as exc:
-			self.status_var.set(f"Could not load source audio: {exc}")
-			return
+		# without the original we can still show and play an existing take
+		self.original_audio = empty_audio()
+		original_missing = ""
+		if not self._objects_linked():
+			original_missing = "Original unavailable: objects folder not linked"
+		elif not (source_path := item.source_path(self.objects_root)).exists():
+			original_missing = "Original missing from the objects folder"
+		else:
+			try:
+				self.original_audio, self.original_rate = read_audio(source_path)
+			except Exception as exc:
+				original_missing = f"Could not load original: {exc}"
 
 		peak = float(np.max(np.abs(self.original_audio))) if self.original_audio.size else 0.0
 		self._waveform_reference_peak = peak if peak > 0 else 1.0
 
-		status = f"Ready to record {item.relative_path}"
+		status = f"Ready to record {item.relative_path}" if not original_missing else f"{original_missing}, so recording is disabled for {item.relative_path}"
 		self.recorded_audio = empty_audio()
 		target_path = item.target_path(self.assets_root)
 		if target_path.exists():
 			try:
 				self.recorded_audio, self.recorded_rate = read_audio(target_path)
-				status = f"Loaded existing take for {item.relative_path}"
+				if not original_missing:
+					status = f"Loaded existing take for {item.relative_path}"
 			except Exception:
 				pass
 
 		for variable in (self.lead_trim_var, self.tail_trim_var, self.pre_silence_var, self.post_silence_var):
 			variable.set(0.0)
-		self.original_canvas.show(self.original_audio, reference_peak=self._waveform_reference_peak)
+		self.original_canvas.show(self.original_audio, reference_peak=self._waveform_reference_peak, empty_text=original_missing or None)
 		self.item_var.set(f"Current file: {item.relative_path}")
-		self.record_button.configure(text="Start Recording", state="normal")
+		self.record_button.configure(text="Start Recording", state="disabled" if original_missing else "normal")
 		self.apply_trim_from_sliders()
 		self._set_progress()
 		self.status_var.set(status)

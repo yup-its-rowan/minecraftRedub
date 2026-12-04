@@ -22,5 +22,6 @@ def apply_theme(root: tk.Tk) -> None:
 	style.configure("Warning.TLabel", background="#111827", foreground="#f87171", font=("Segoe UI", 9, "bold"))
 	style.configure("Title.TLabel", background="#0f172a", foreground="#f8fafc", font=("Segoe UI Semibold", 18))
 	style.configure("TButton", padding=(12, 8), font=("Segoe UI", 10))
+	style.configure("TMenubutton", padding=(12, 8), font=("Segoe UI", 10))
 	style.configure("Accent.TButton", padding=(12, 8), font=("Segoe UI", 10, "bold"), foreground="#0f172a")
 	style.map("Accent.TButton", foreground=[("active", "#0f172a")], background=[("active", "#fbbf24")])

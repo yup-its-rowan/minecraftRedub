@@ -35,7 +35,9 @@ pip install -r requirements.txt
 
 ## Setup
 
-The most recent asset index (`29.json`) is included in this repo. You also need the **`objects/` folder** from your Minecraft install, placed next to `minecraftRedub.py`. It isn't part of the repo because it's huge, i'm working on doing that automatically but it might take a while. If you change the objects folder, you may also have to get a new asset index as well, that maps to the right objects in the objects folder.
+Launch Minecraft at least once (get a version up so that audio is loaded). On this program's startup, we find your  install and reads the audio index and `objects/` folder.
+
+By default it uses the newest version available.
 
 ## Using the resource pack
 

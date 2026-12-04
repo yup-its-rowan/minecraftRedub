@@ -78,6 +78,8 @@ class LinkingMixin:
 
 	def _on_version_button_press(self, _event: tk.Event) -> str | None:
 		self.version_tooltip.hide()
+		if self.version_button.instate(["disabled"]):
+			return "break"  # nothin happens
 		if self.minecraft_assets is None:
 			self.link_minecraft_files()
 			return "break"

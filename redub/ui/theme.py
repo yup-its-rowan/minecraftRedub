@@ -24,4 +24,23 @@ def apply_theme(root: tk.Tk) -> None:
 	style.configure("TButton", padding=(12, 8), font=("Segoe UI", 10))
 	style.configure("TMenubutton", padding=(12, 8), font=("Segoe UI", 10))
 	style.configure("Accent.TButton", padding=(12, 8), font=("Segoe UI", 10, "bold"), foreground="#0f172a")
-	style.map("Accent.TButton", foreground=[("active", "#0f172a")], background=[("active", "#fbbf24")])
+	# greyed out when they can't be pressed. disabled goes first so it beats hover
+	disabled_colors = {
+		"foreground": "#6b7280",
+		"background": "#1f2937",
+		"lightcolor": "#1f2937",
+		"darkcolor": "#1f2937",
+		"bordercolor": "#374151",
+		"arrowcolor": "#6b7280",
+	}
+
+	def grey_out(style_name: str, **extra: list[tuple[str, str]]) -> None:
+		parent = style_name.split(".", 1)[1] if "." in style_name else "."
+		for option, color in disabled_colors.items():
+			current = style.map(style_name, option) or style.map(parent, option)
+			kept = [tuple(spec) for spec in current if "disabled" not in spec[:-1]]
+			style.map(style_name, **{option: [("disabled", color), *extra.get(option, []), *kept]})
+
+	grey_out("TButton")
+	grey_out("TMenubutton")
+	grey_out("Accent.TButton", foreground=[("active", "#0f172a")], background=[("active", "#fbbf24")])

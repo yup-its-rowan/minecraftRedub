@@ -70,16 +70,13 @@ class SoundQueueMixin:
 		]
 		self.current_index = 0
 		self.current_item = None
-		if self.items:
-			self.record_button.configure(state="normal")
-		elif self.index_path is None:
+		if not self.items and self.index_path is None:
 			self.item_var.set("Current file: --")
 			self.status_var.set("No index file linked, so there are no sounds to record yet.")
-			self.record_button.configure(state="disabled")
-		else:
+		elif not self.items:
 			self.item_var.set("No selected sounds. Open Bundles and load a bundle, or make one with New Custom Bundle, to choose which sounds to record.")
 			self.status_var.set("No selected sounds are configured.")
-			self.record_button.configure(state="disabled")
+		self._refresh_button_states()
 
 	def _apply_selection(self, selected_paths: Iterable[str], hide_repeat_sounds: bool) -> None:
 		selected = set(selected_paths)
@@ -90,11 +87,13 @@ class SoundQueueMixin:
 
 	def _set_progress(self) -> None:
 		if self.index_path is None:
+			self._recorded_count = 0
 			self.progress_var.set("Progress: --")
-			return
-		total = len(self.items)
-		created = sum(1 for item in self.items if item.target_path(self.assets_root).exists())
-		self.progress_var.set(f"Progress: {created}/{total} created, {total - created} remaining")
+		else:
+			total = len(self.items)
+			self._recorded_count = sum(1 for item in self.items if item.target_path(self.assets_root).exists())
+			self.progress_var.set(f"Progress: {self._recorded_count}/{total} created, {total - self._recorded_count} remaining")
+		self._refresh_button_states()
 
 	def _collect_save_targets(self, item: AudioItem) -> list[Path]:
 		if self.hide_repeat_sounds:

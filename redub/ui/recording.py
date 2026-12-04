@@ -29,6 +29,7 @@ class RecordingMixin:
 		def reset_after_failure() -> None:
 			self._recording_thread = None
 			self.record_button.configure(text="Start Recording")
+			self._refresh_button_states()
 
 		def worker() -> None:
 			try:
@@ -40,6 +41,7 @@ class RecordingMixin:
 
 		self._recording_thread = threading.Thread(target=worker, daemon=True)
 		self._recording_thread.start()
+		self._refresh_button_states()
 
 	def _begin_input_stream(self) -> None:
 		with self._recording_lock:
@@ -83,6 +85,7 @@ class RecordingMixin:
 		self._recorded_chunks = []
 		self._recording_thread = None
 		self.record_button.configure(text="Start Recording")
+		self._refresh_button_states()
 
 		if not chunks:
 			self.status_var.set("No audio captured. Try recording again.")

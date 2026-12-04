@@ -95,6 +95,7 @@ class MinecraftRedubApp(
 		self.status_var = tk.StringVar(value="Loading assets...")
 		self.missing_files_var = tk.StringVar(value="")
 		self._version_menu_var = tk.StringVar(value="")
+		self._recorded_count = 0  # sounds in the current queue that already have a take, set by _set_progress
 		self.warning_var = tk.StringVar(value="")
 		self.progress_var = tk.StringVar(value="")
 		self.item_var = tk.StringVar(value="")
@@ -132,12 +133,11 @@ class MinecraftRedubApp(
 		ttk.Label(title_row, text="minecraft redub", style="Title.TLabel").pack(side="left", anchor="w")
 		header_actions = ttk.Frame(title_row)
 		header_actions.pack(side="right", anchor="e")
-		for text, command in (
-			("Export Zip", self.export_zip),
-			("Bundles", self.open_bundles_popup),
-			("Skip To", self.open_skip_popup),
-		):
-			ttk.Button(header_actions, text=text, command=command, takefocus=False).pack(side="right", padx=(8, 0))
+		self.export_button = ttk.Button(header_actions, text="Export Zip", command=self.export_zip, takefocus=False)
+		self.export_button.pack(side="right", padx=(8, 0))
+		ttk.Button(header_actions, text="Bundles", command=self.open_bundles_popup, takefocus=False).pack(side="right", padx=(8, 0))
+		self.skip_button = ttk.Button(header_actions, text="Skip To", command=self.open_skip_popup, takefocus=False)
+		self.skip_button.pack(side="right", padx=(8, 0))
 		#dropdown time
 		self.version_button = ttk.Menubutton(header_actions, text="Link Minecraft", takefocus=False)
 		self.version_menu = tk.Menu(self.version_button, tearoff=False, postcommand=self._rebuild_version_menu)
@@ -167,15 +167,19 @@ class MinecraftRedubApp(
 
 		ttk.Label(left_controls, text="Source Audio", style="Card.TLabel", font=("Segoe UI", 11, "bold")).pack(anchor="w")
 		ttk.Label(left_controls, textvariable=self.original_duration_var, style="Card.TLabel").pack(anchor="w", pady=(2, 0))
-		ttk.Button(left_controls, text="Play Original", command=self.play_original, style="Accent.TButton", takefocus=False).pack(anchor="w", pady=(10, 0))
+		self.play_original_button = ttk.Button(left_controls, text="Play Original", command=self.play_original, style="Accent.TButton", takefocus=False)
+		self.play_original_button.pack(anchor="w", pady=(10, 0))
 		self.record_button = ttk.Button(left_controls, text="Start Recording", command=self.toggle_recording, style="Accent.TButton", takefocus=False)
 		self.record_button.pack(anchor="w", pady=(8, 0))
 
 		buttons = ttk.Frame(right_controls, style="Card.TFrame")
 		buttons.pack(anchor="w", fill="x")
-		ttk.Button(buttons, text="Previous", command=self.load_previous_item, style="Accent.TButton", takefocus=False).pack(side="left", padx=(0, 8))
-		ttk.Button(buttons, text="Play Recorded", command=self.play_recorded, style="Accent.TButton", takefocus=False).pack(side="left", padx=(0, 8))
-		ttk.Button(buttons, text="Next But Dont Save", command=self.next_without_saving, style="Accent.TButton", takefocus=False).pack(side="left", padx=(0, 8))
+		self.previous_button = ttk.Button(buttons, text="Previous", command=self.load_previous_item, style="Accent.TButton", takefocus=False)
+		self.previous_button.pack(side="left", padx=(0, 8))
+		self.play_recorded_button = ttk.Button(buttons, text="Play Recorded", command=self.play_recorded, style="Accent.TButton", takefocus=False)
+		self.play_recorded_button.pack(side="left", padx=(0, 8))
+		self.next_button = ttk.Button(buttons, text="Next But Dont Save", command=self.next_without_saving, style="Accent.TButton", takefocus=False)
+		self.next_button.pack(side="left", padx=(0, 8))
 		self.save_button = ttk.Button(buttons, text="Save & Next", command=self.save_and_next, style="Accent.TButton", takefocus=False)
 		self.save_button.pack(side="right")
 
@@ -237,6 +241,26 @@ class MinecraftRedubApp(
 			"Space: Start/Stop recording\n"
 			"Enter: Save & Next\n"
 		)
+
+	def _refresh_button_states(self) -> None:
+		"""Grey out every button that wouldn't do anything right now. Call after anything that changes what's loaded."""
+		recording = self.recording or self._recording_thread is not None
+		has_original = self.current_item is not None and self.original_audio.size > 0
+		enabled = {
+			self.play_original_button: self.original_audio.size > 0,
+			self.play_recorded_button: self._current_take().size > 0,
+			self.previous_button: bool(self.items) and self.current_index > 0,
+			self.next_button: self.current_index < len(self.items) - 1,
+			# while recording this turns into stop, so its always on
+			self.record_button: recording or has_original,
+			self.save_button: has_original and self.recorded_audio.size > 0 and not self.trim_too_long,
+			self.skip_button: bool(self.items),
+			self.export_button: self._recorded_count > 0,
+			# can't switch mid record
+			self.version_button: not recording,
+		}
+		for button, can_press in enabled.items():
+			button.state(["!disabled"] if can_press else ["disabled"])
 
 	def _bind_keyboard_shortcuts(self) -> None:
 		bindings: list[tuple[tuple[str, ...], Callable[[], None]]] = [

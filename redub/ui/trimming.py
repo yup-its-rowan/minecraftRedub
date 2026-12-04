@@ -68,9 +68,6 @@ class TrimmingMixin:
 		else:
 			self.warning_var.set("")
 
-		save_enabled = self.current_item is not None and self.original_audio.size > 0 and self.recorded_audio.size > 0 and not self.trim_too_long
-		self.save_button.configure(state="normal" if save_enabled else "disabled")
-
 	def _enforce_silence_distribution(self, changed: str | None = None) -> None:
 		#silences gotta match
 		if self.recorded_audio.size == 0:
@@ -155,5 +152,6 @@ class TrimmingMixin:
 		self._update_trim_value_labels()
 		self._render_recorded_preview()
 		self._refresh_durations()
+		self._refresh_button_states()
 		if self.recorded_audio.size:
 			self.status_var.set("Trim/placement updated. Preview again or save the file.")

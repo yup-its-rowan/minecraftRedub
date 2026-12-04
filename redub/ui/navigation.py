@@ -55,8 +55,8 @@ class NavigationMixin:
 		# also blanks the recorded waveform and rescales the sliders to nothing
 		self.apply_trim_from_sliders()
 		self._set_progress()
-		self.record_button.configure(text="Start Recording", state="disabled")
-		self.save_button.configure(state="disabled")
+		self.record_button.configure(text="Start Recording")
+		self._refresh_button_states()
 
 	def _load_current_item(self) -> None:
 		item = self.current_item
@@ -94,7 +94,7 @@ class NavigationMixin:
 			variable.set(0.0)
 		self.original_canvas.show(self.original_audio, reference_peak=self._waveform_reference_peak, empty_text=original_missing or None)
 		self.item_var.set(f"Current file: {item.relative_path}")
-		self.record_button.configure(text="Start Recording", state="disabled" if original_missing else "normal")
+		self.record_button.configure(text="Start Recording")
 		self.apply_trim_from_sliders()
 		self._set_progress()
 		self.status_var.set(status)

@@ -36,11 +36,15 @@ def apply_theme(root: tk.Tk) -> None:
 
 	def grey_out(style_name: str, **extra: list[tuple[str, str]]) -> None:
 		parent = style_name.split(".", 1)[1] if "." in style_name else "."
-		for option, color in disabled_colors.items():
+		for option in {*disabled_colors, *extra}:
 			current = style.map(style_name, option) or style.map(parent, option)
 			kept = [tuple(spec) for spec in current if "disabled" not in spec[:-1]]
-			style.map(style_name, **{option: [("disabled", color), *extra.get(option, []), *kept]})
+			first = [("disabled", disabled_colors[option])] if option in disabled_colors else []
+			style.map(style_name, **{option: [*first, *extra.get(option, []), *kept]})
 
 	grey_out("TButton")
-	grey_out("TMenubutton")
+	grey_out("TMenubutton") 
+	#unimportant color choices to change
 	grey_out("Accent.TButton", foreground=[("active", "#0f172a")], background=[("active", "#fbbf24")])
+	grey_out("Horizontal.TScale", troughcolor=[("disabled", "#111827")])
+	style.map("Card.TLabel", foreground=[("disabled", "#6b7280")], background=[("disabled", "#111827")])

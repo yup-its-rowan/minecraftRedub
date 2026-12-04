@@ -194,13 +194,17 @@ class MinecraftRedubApp(
 		trim_grid.columnconfigure(1, weight=1)
 
 		# slider ranges get rescaled to the loaded clips in apply_trim_from_sliders
+		self._slider_labels: dict[ttk.Scale, tuple[ttk.Label, ...]] = {}  # greyed out along with their slider
+
 		def add_slider(row: int, text: str, variable: tk.DoubleVar, changed: str | None) -> tuple[ttk.Scale, ttk.Label]:
-			ttk.Label(trim_grid, text=text, style="Card.TLabel").grid(row=row, column=0, sticky="w", pady=(0, 4))
+			name_label = ttk.Label(trim_grid, text=text, style="Card.TLabel")
+			name_label.grid(row=row, column=0, sticky="w", pady=(0, 4))
 			scale = ttk.Scale(trim_grid, from_=0, to=1, variable=variable, command=lambda _value: self.apply_trim_from_sliders(changed=changed))
 			scale.grid(row=row, column=1, sticky="ew", padx=(12, 8), pady=(0, 4))
 			# fixed width so the number changing doesn't resize the slider while dragging it
 			value_label = ttk.Label(trim_grid, text="0", style="Card.TLabel", width=8, anchor="e")
 			value_label.grid(row=row, column=2, sticky="e", pady=(0, 4))
+			self._slider_labels[scale] = (name_label, value_label)
 			return scale, value_label
 
 		self.lead_scale, self.lead_value_label = add_slider(0, "Lead Trim (ms)", self.lead_trim_var, None)

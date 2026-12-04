@@ -16,11 +16,12 @@ class TrimmingMixin:
 		self.pre_value_label.configure(text=f"{self.pre_silence_var.get():.0f}")
 		self.post_value_label.configure(text=f"{self.post_silence_var.get():.0f}")
 
-	@staticmethod
-	def _set_scale_range(scale, limit_ms: float) -> None:
+	def _set_scale_range(self, scale, limit_ms: float) -> None:
 		#scaling issues
 		scale.configure(to=max(1.0, limit_ms))
-		scale.state(["!disabled"] if limit_ms > 0 else ["disabled"])
+		state = ["!disabled"] if limit_ms > 0 else ["disabled"]
+		for widget in (scale, *self._slider_labels.get(scale, ())):
+			widget.state(state)
 
 	def _update_trim_slider_limits(self) -> None:
 		if self.recorded_audio.size == 0:
